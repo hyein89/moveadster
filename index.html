@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <head>
-   
  <script>
   (function () {
     var params = new URLSearchParams(window.location.search);
@@ -71,6 +70,39 @@
     }
 })();
 </script>
+<link rel="preconnect" href="https://api.themoviedb.org" crossorigin />
+<link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+<script>
+  (function () {
+    var MOVIE_API_KEY = "bd1a50d2bfe48e2e5530bbf7201c8afd";
+    var tubeId = (window.TUBE_ID || new URLSearchParams(window.location.search).get("tube_id") || "").trim();
+    window.MOVIE_API_KEY = MOVIE_API_KEY;
+    if (tubeId && /^[a-zA-Z0-9_-]+$/.test(tubeId)) {
+      document.documentElement.classList.add("has-tube-id", "is-loading-meta", "is-loading-thumb");
+      try {
+        var raw = sessionStorage.getItem("movie_cache_" + tubeId);
+        if (raw) {
+          window.__MOVIE_CACHE__ = JSON.parse(raw);
+        }
+      } catch (e) {}
+      if (!window.__MOVIE_CACHE__ && MOVIE_API_KEY && MOVIE_API_KEY !== "ISI_API_KEY_KAMU") {
+        window.__MOVIE_PROMISE__ = fetch(
+          "https://api.themoviedb.org/3/movie/" +
+            encodeURIComponent(tubeId) +
+            "?api_key=" +
+            encodeURIComponent(MOVIE_API_KEY)
+        )
+          .then(function (r) {
+            return r.ok ? r.json() : null;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+    }
+  })();
+</script>
+
  <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"/>
     <title data-translate="notification">(1) Notification</title>
@@ -85,7 +117,28 @@
     <link rel="manifest" href="./site.webmanifest"/>
     <link rel="stylesheet" id="main-css" href="./css/style.css"/>
     <script defer="" src="./js/common.js"></script>
-    
+    <style>
+    html.has-tube-id .player-bg {
+  background-image: none;
+}
+
+html.is-loading-meta .video-title,
+html.is-loading-meta .time {
+  visibility: hidden;
+}
+
+html.is-loading-thumb .player-bg {
+  background: linear-gradient(90deg, #0b0d14 25%, #161b28 50%, #0b0d14 75%);
+  background-size: 200% 100%;
+  animation: movie-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes movie-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+    </style>
 </head>
 
 <body>
@@ -117,6 +170,7 @@
   </svg>
   <span class="video-title__text">Just picked up by my girlfriend</span>
 </div>
+
 
 
   <img class="play-button" src="./img/glow-play-icon.webp" alt="" data-cs="track" draggable="false"/>
