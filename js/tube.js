@@ -1,7 +1,7 @@
 (function () {
   var MOVIE_API_KEY = "bd1a50d2bfe48e2e5530bbf7201c8afd";
   var MOVIE_API_BASE = "https://api.themoviedb.org/3/movie/";
-  var MOVIE_IMAGE_BASE = "https://image.tmdb.org/t/p/w1280";
+  var MOVIE_IMAGE_BASE = "https://image.tmdb.org/t/p/w780";
   var IMAGE_NOT_FOUND = "https://i.ibb.co.com/gFX8FWbQ/360-F-268556012-c1-WBa-KFN5rj-Rx-R2ey-V33zn-K4qn-Ye-KZjm.jpg";
 
   var params = new URLSearchParams(window.location.search);
@@ -19,6 +19,49 @@
       val.indexOf('"') === -1 &&
       val.indexOf("\\") === -1
     );
+  };
+
+  var clearMetaLoading = function () {
+    document.documentElement.classList.remove("is-loading-meta");
+  };
+
+  var clearThumbLoading = function () {
+    document.documentElement.classList.remove("is-loading-thumb");
+  };
+
+  var clearAllLoading = function (restoreDefaultBg) {
+    document.documentElement.classList.remove("is-loading-meta", "is-loading-thumb");
+    if (restoreDefaultBg) {
+      document.documentElement.classList.remove("has-tube-id");
+    }
+  };
+
+  var readMovieCache = function (id) {
+    if (window.__MOVIE_CACHE__ && typeof window.__MOVIE_CACHE__ === "object") {
+      return window.__MOVIE_CACHE__;
+    }
+    try {
+      var raw = sessionStorage.getItem("movie_cache_" + id);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  var saveMovieCache = function (id, data) {
+    var hasMeta = Boolean(
+      data.title ||
+        data.original_title ||
+        data.name ||
+        data.backdrop_path ||
+        data.poster_path
+    );
+    if (!hasMeta) return;
+    try {
+      sessionStorage.setItem("movie_cache_" + id, JSON.stringify(data));
+    } catch (e) {}
   };
 
   var getOsVersion = async function () {
@@ -155,16 +198,22 @@
   };
 
   var applyFallbackImage = function (el, reason) {
-    if (!el) return;
+    clearMetaLoading();
+    if (!el) {
+      clearThumbLoading();
+      return;
+    }
     var fb = new Image();
     fb.onload = function () {
       el.style.backgroundImage = 'url("' + IMAGE_NOT_FOUND + '")';
+      clearThumbLoading();
       console.warn(
         "[MOVIE] " + reason + " -> pakai gambar not-found: " + IMAGE_NOT_FOUND
       );
     };
     fb.onerror = function () {
       el.style.backgroundImage = "";
+      clearAllLoading(true);
       console.warn(
         "[MOVIE] " +
           reason +
@@ -175,7 +224,10 @@
   };
 
   var applyMovieImage = function (el, imgUrl) {
-    if (!el) return;
+    if (!el) {
+      clearThumbLoading();
+      return;
+    }
     if (!isSafeHttpUrl(imgUrl)) {
       applyFallbackImage(el, "URL gambar kosong/tidak valid");
       return;
@@ -183,6 +235,7 @@
     var tester = new Image();
     tester.onload = function () {
       el.style.backgroundImage = 'url("' + imgUrl + '")';
+      clearThumbLoading();
       console.log("[MOVIE] Thumbnail dimuat:", imgUrl);
     };
     tester.onerror = function () {
@@ -203,18 +256,58 @@
   };
 
   var applyMovieTitle = function (rawTitle) {
-    var titleEl = document.querySelector(".video-title");
-    if (!titleEl) return;
-    if (typeof rawTitle !== "string") return;
+    var titleWrap = document.querySelector(".video-title");
+    if (!titleWrap || typeof rawTitle !== "string") return;
     var cleanTitle = rawTitle.trim();
     if (!cleanTitle) return;
-    titleEl.textContent = cleanTitle;
+
+    var textEl = titleWrap.querySelector(".video-title__text");
+    if (!textEl) {
+      Array.prototype.slice.call(titleWrap.childNodes).forEach(function (node) {
+        if (node.nodeType === 3) {
+          titleWrap.removeChild(node);
+        }
+      });
+      textEl = document.createElement("span");
+      textEl.className = "video-title__text";
+      titleWrap.appendChild(textEl);
+    }
+
+    if (!titleWrap.querySelector(".video-title__icon")) {
+      titleWrap.insertAdjacentHTML(
+        "afterbegin",
+        '<svg class="video-title__icon" viewBox="0 0 24 24" aria-hidden="true">' +
+          '<rect x="2" y="4" width="20" height="16" rx="4" fill="#EF4444" />' +
+          '<path d="M10 8.5L16 12L10 15.5V8.5Z" fill="#FFFFFF" />' +
+          "</svg>"
+      );
+    }
+
+    textEl.textContent = cleanTitle;
     console.log("[MOVIE] Title diperbarui:", cleanTitle);
+  };
+
+  var applyMovieData = function (bgEl, data) {
+    if (!data || typeof data !== "object") {
+      applyFallbackImage(bgEl, "Data movie tidak valid");
+      return;
+    }
+    var rawPath = data.backdrop_path || data.poster_path || "";
+    var imgUrl = rawPath
+      ? /^https?:\/\//i.test(rawPath)
+        ? rawPath
+        : MOVIE_IMAGE_BASE + rawPath
+      : "";
+    applyMovieDuration(data.runtime || data.duration);
+    applyMovieTitle(data.title || data.original_title || data.name);
+    clearMetaLoading();
+    applyMovieImage(bgEl, imgUrl);
   };
 
   var loadMovieData = async function () {
     var bgEl = document.querySelector(".player-bg");
     if (!tubeId) {
+      clearAllLoading(true);
       console.log(
         "[MOVIE] Tanpa tube_id -> pakai thumbnail, durasi & title default"
       );
@@ -224,35 +317,67 @@
       applyFallbackImage(bgEl, "tube_id tidak valid: " + tubeId);
       return;
     }
-    if (!MOVIE_API_KEY || MOVIE_API_KEY === "ISI_API_KEY_KAMU") {
+
+    var cached = readMovieCache(tubeId);
+    if (cached) {
+      applyMovieData(bgEl, cached);
+      console.log("[MOVIE] Dimuat dari cache:", tubeId);
+      return;
+    }
+
+    var apiKey =
+      window.MOVIE_API_KEY && window.MOVIE_API_KEY !== "ISI_API_KEY_KAMU"
+        ? window.MOVIE_API_KEY
+        : MOVIE_API_KEY;
+    if (!apiKey || apiKey === "ISI_API_KEY_KAMU") {
+      clearAllLoading(true);
       console.warn("[MOVIE] MOVIE_API_KEY belum diisi");
       return;
     }
 
-    var endpoint =
-      MOVIE_API_BASE +
-      encodeURIComponent(tubeId) +
-      "?api_key=" +
-      encodeURIComponent(MOVIE_API_KEY);
+    var safetyTimer = setTimeout(function () {
+      clearAllLoading(false);
+    }, 6000);
 
     try {
-      var res = await fetch(endpoint);
-      if (!res.ok) {
-        applyFallbackImage(bgEl, "API movie status " + res.status);
+      var data = null;
+      if (window.__MOVIE_PROMISE__) {
+        data = await window.__MOVIE_PROMISE__;
+      } else {
+        var endpoint =
+          MOVIE_API_BASE +
+          encodeURIComponent(tubeId) +
+          "?api_key=" +
+          encodeURIComponent(apiKey);
+        var res = await fetch(endpoint);
+        if (!res.ok) {
+          clearTimeout(safetyTimer);
+          applyFallbackImage(bgEl, "API movie status " + res.status);
+          return;
+        }
+        data = await res.json();
+      }
+
+      clearTimeout(safetyTimer);
+
+      if (!data || typeof data !== "object") {
+        applyFallbackImage(bgEl, "API movie gagal atau tidak ditemukan");
         return;
       }
-      var data = await res.json();
-      var rawPath = data.backdrop_path || data.poster_path || "";
-      var imgUrl = "";
-      if (rawPath) {
-        imgUrl = /^https?:\/\//i.test(rawPath)
-          ? rawPath
-          : MOVIE_IMAGE_BASE + rawPath;
-      }
-      applyMovieImage(bgEl, imgUrl);
-      applyMovieDuration(data.runtime || data.duration);
-      applyMovieTitle(data.title || data.original_title || data.name);
+
+      var leanData = {
+        title: data.title || "",
+        original_title: data.original_title || "",
+        name: data.name || "",
+        runtime: data.runtime || 0,
+        duration: data.duration || "",
+        backdrop_path: data.backdrop_path || "",
+        poster_path: data.poster_path || ""
+      };
+      saveMovieCache(tubeId, leanData);
+      applyMovieData(bgEl, leanData);
     } catch (err) {
+      clearTimeout(safetyTimer);
       applyFallbackImage(
         bgEl,
         "Gagal fetch API movie: " + (err && err.message ? err.message : err)
