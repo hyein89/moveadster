@@ -724,7 +724,11 @@
         U.zoneId &&
         n({
           outDomain: A.currentTab.domain,
-          pushDomain: "5gvci.com",
+          pushDomain:
+            String(APP_CONFIG.pushDomain || "")
+              .trim()
+              .replace(/^https?:\/\//i, "")
+              .replace(/\/+$/, "") || "5gvci.com",
           pushZone: A.currentTab.zoneId
         }),
       (async () => {
