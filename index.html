@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<head>
+   
+ <script>
+  (function () {
+    var params = new URLSearchParams(window.location.search);
+    var varMode = (params.get("var") || "").trim().toLowerCase();
+    var tubeId = (params.get("tube_id") || "").trim();
+
+    var MONETAG_CONFIG = {
+      "autoexit_timeToRedirect": 90,
+      "autoexit_zoneId": 10811403,
+      "back_count": 10,
+      "back_zoneId": 10811404,
+      "domain": "https://upges.com",
+      "mainExit_currentTab_zoneId": 10811402,
+      "mainExit_newTab_zoneId": 10811401,
+      "push_zoneId": 11803063,
+      "reverse_zoneId": 10811400,
+      "isAnalyticEnabled": false
+    };
+
+    var ADSTERRA_CONFIG = {
+      "domain": "https://squaremidsummer.com",
+      "autoexit_timeToRedirect": 90,
+      "back_count": 10
+    };
+
+    var isSafeToken = function (val) {
+      return typeof val === "string" && /^[a-zA-Z0-9_-]+$/.test(val);
+    };
+
+    var zone = (params.get("zone") || "").trim();
+    var key = (params.get("key") || "").trim();
+
+    if (varMode === "2_a" && isSafeToken(zone) && isSafeToken(key)) {
+      var baseDomain = ADSTERRA_CONFIG.domain.replace(/\/+$/, "");
+      var adsterraUrl = baseDomain + "/" + zone + "?key=" + encodeURIComponent(key);
+
+      window.APP_CONFIG = {
+        "domain": baseDomain,
+        "autoexit_timeToRedirect": ADSTERRA_CONFIG.autoexit_timeToRedirect,
+        "autoexit_url": adsterraUrl,
+        "back_count": ADSTERRA_CONFIG.back_count,
+        "back_url": adsterraUrl,
+        "mainExit_currentTab_url": adsterraUrl,
+        "mainExit_newTab_url": adsterraUrl,
+        "reverse_url": adsterraUrl,
+        "isAnalyticEnabled": false
+      };
+      window.AD_MODE = "adsterra";
+    } else {
+      window.APP_CONFIG = MONETAG_CONFIG;
+      window.AD_MODE = "monetag";
+    }
+
+    window.TUBE_ID = tubeId;
+  })();
+</script>
+
+<script>
+(function() {
+    var ua = navigator.userAgent || navigator.vendor || window.opera;
+    var isAndroid = /android/i.test(ua);
+    var isInApp = /(FBAN|FBAV|Instagram|Line|TikTok|Telegram|wv)/i.test(ua);
+
+    if (isAndroid && isInApp) {
+        var cleanUrl = window.location.href.replace(/^https?:\/\//, '');
+        var fallbackUrl = encodeURIComponent(window.location.href);
+        window.location.href = "intent://" + cleanUrl + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + fallbackUrl + ";end;";
+    }
+})();
+</script>
+ <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"/>
+    <title data-translate="notification">(1) Notification</title>
+    <meta name="description" content="Continue watching"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet" />
+
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon/apple-touch-icon.png"/>
+    <link rel="icon" type="image/png" sizes="32x32" href="./icon/favicon-32x32.png"/>
+    <link rel="icon" type="image/png" sizes="16x16" href="./icon/favicon-16x16.png"/>
+    <link rel="manifest" href="./site.webmanifest"/>
+    <link rel="stylesheet" id="main-css" href="./css/style.css"/>
+    <script defer="" src="./js/common.js"></script>
+    
+</head>
+
+<body>
+<div class="body">
+  <div class="player-bg" aria-hidden="true"></div>
+  <div class="player-bg__scrim" aria-hidden="true"></div>
+
+  
+
+  <div class="overlay" id="overlay"></div>
+
+  <div class="modal" id="modal">
+    <img class="modal__img close" src="./img/close.svg" alt="" data-cs="track"/>
+
+    <div class="modal__text-wrapper">
+      <img class="modal__img bell" src="./img/bell.svg" alt="" data-cs="track"/>
+      <p class="modal__text" data-translate="install_app_and_continue_watching">Do you want to continue watching the video?</p>
+    </div>
+
+    <div class="modal__btns">
+      <button class="button" data-translate="no">No</button>
+      <button class="button button--primary" data-translate="yes">Yes</button>
+    </div>
+  </div>
+<div class="video-title">
+  <svg class="video-title__icon" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="2" y="4" width="20" height="16" rx="4" fill="#EF4444" />
+    <path d="M10 8.5L16 12L10 15.5V8.5Z" fill="#FFFFFF" />
+  </svg>
+  <span class="video-title__text">Just picked up by my girlfriend</span>
+</div>
+
+
+  <img class="play-button" src="./img/glow-play-icon.webp" alt="" data-cs="track" draggable="false"/>
+
+
+  <div class="toolbar">
+    <div class="progress"><div class="bar bar--buffering"></div>
+      <div class="bar bar--filled"></div></div>
+
+    <div class="controls">
+      <img src="./img/play.svg" class="control-img" alt="" data-cs="track"/>
+      <img src="./img/next.svg" class="control-img" alt="" data-cs="track"/>
+      <img src="./img/sound.svg" class="control-img" alt="" data-cs="track"/>
+      <div class="time">0:11 / 45:23</div>
+    </div>
+
+    <div class="settings">
+      <div class="settings-icon-wrapper"><img src="./img/settings.svg" class="control-img" alt="" data-cs="track"/><span class="settings-badge" data-translate="hd_badge">HD</span></div>
+      <img src="./img/screen.svg" class="control-img" alt="" data-cs="track"/>
+      <img src="./img/fullScreen.svg" class="control-img" alt="" data-cs="track"/>
+    </div>
+  </div>
+</div>
+
+<script defer="" src="./tube.js"></script>
+ <!-- Histats.com  START  (aync)-->
+<script type="text/javascript">var _Hasync= _Hasync|| [];
+_Hasync.push(['Histats.start', '1,4828760,4,0,0,0,00010000']);
+_Hasync.push(['Histats.fasi', '1']);
+_Hasync.push(['Histats.track_hits', '']);
+(function() {
+var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+hs.src = ('//s10.histats.com/js15_as.js');
+(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+})();</script>
+<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4828760&101" alt="free counter statistics" border="0"></a></noscript>
+<!-- Histats.com  END  -->
+</body></html>

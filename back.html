@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wait while redirecting...</title>
+    <script>
+      "use strict";
+      (() => {
+        const params = new URL(window.location.href).searchParams;
+        const zone = params.get("z");
+        const domain = params.get("domain");
+        const targetUrl = params.get("url");
+
+        params.delete("z");
+        params.delete("domain");
+        params.delete("url");
+        params.delete("backPage");
+        params.delete("mData");
+
+        const isHttpUrl = (val) => /^https?:\/\//i.test(val || "");
+
+        if (targetUrl && isHttpUrl(targetUrl)) {
+          window.location.replace(targetUrl);
+          return;
+        }
+
+        if (zone && domain && isHttpUrl(domain)) {
+          const cleanDomain = domain.replace(/\/+$/, "");
+          window.location.replace(`${cleanDomain}/afu.php?${params.toString()}`);
+          return;
+        }
+
+        window.location.replace("https://google.com");
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div style="display: flex; justify-content: center; align-items: center; height: 100vh">
+      <h1>Wait while redirecting...</h1>
+    </div>
+  </body>
+</html>
